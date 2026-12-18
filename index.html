@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1012">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jachtseizoen">
+<title>Jachtseizoen</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#0f1012;--card:#1a1c20;--card2:#22252a;--line:#2c3036;--text:#f2f3f5;--muted:#9aa0a8;--accent:#ff5a1f;--ok:#22c55e;--warn:#eab308;--bad:#ef4444}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{margin:.2em 0 .4em;line-height:1.15}
+h1{font-size:34px;letter-spacing:-.02em}
+h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:18px}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:14px 16px;width:100%;cursor:pointer}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.45}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+button.small{width:auto;padding:7px 11px;font-size:14px;border-radius:9px}
+button.link{background:none;border:none;color:var(--muted);font-weight:500;text-decoration:underline;padding:10px}
+input,select{font:inherit;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0b0c0e;color:var(--text);margin-top:6px}
+select.mini{width:auto;padding:6px 8px;margin:0;font-size:14px;border-radius:8px}
+label{display:block;margin:14px 0;font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)} .small{font-size:14px}
+.err{color:var(--bad);min-height:1.4em}
+.screen{max-width:480px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.center{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.spinner{width:36px;height:36px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.logo{font-size:52px;margin-top:10px}
+.or{text-align:center;color:var(--muted);margin:12px 0}
+.banner{background:#2a2110;border:1px solid #5a4510;color:#f5d27a;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{margin:0}
+.codebox{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.code{font-size:40px;font-weight:800;letter-spacing:.18em;font-variant-numeric:tabular-nums}
+.team{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:14px;padding:12px;margin:10px 0}
+.team-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.team-h b{flex:1;font-size:17px}
+.team ul{list-style:none;margin:8px 0;padding:0}
+.team li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.team li:first-child{border-top:none}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--card2)}
+.tag.hunter{color:#ffb38f} .tag.runner{color:#9cc3ff}
+em{font-style:normal;color:var(--muted)}
+/* game */
+.game{position:fixed;inset:0;display:flex;flex-direction:column}
+.topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.count{text-align:center}
+.count b{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.count.soon b{color:var(--accent)}
+.remain{text-align:right} .remain b{font-variant-numeric:tabular-nums}
+.role{font-weight:700;font-size:14px}
+.role .tag{display:inline-block;margin-top:2px}
+.mapwrap{position:relative;flex:1;min-height:0}
+#map{position:absolute;inset:0;background:#1d2024}
+.fab{position:absolute;left:10px;z-index:500;width:44px;height:44px;padding:0;border-radius:50%;background:var(--card);font-size:20px;box-shadow:0 2px 8px #0008}
+.fab.f1{bottom:12px} .fab.f2{bottom:62px}
+.sheet{max-height:44vh;overflow:auto;padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.status{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px}
+.st{padding:9px 12px;border-radius:10px;background:var(--card);font-size:14px;border:1px solid var(--line)}
+.st.ok{border-color:#1f5a35;color:#8ee6ad} .st.warn{border-color:#5a4a10;color:#f5d27a} .st.bad{border-color:#6a1f1f;color:#ff9c9c}
+.runners{list-style:none;padding:0;margin:0}
+.runners li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.runners li:first-child{border-top:none}
+.runners .who{flex:1;min-width:0}
+.runners .who small{display:block;color:var(--muted)}
+.gone{text-decoration:line-through;color:var(--muted)}
+.caughtbox{background:#2a1414;border:1px solid #6a1f1f;color:#ffb0b0;border-radius:12px;padding:12px;text-align:center;font-weight:700;margin:8px 0}
+.btnrow{display:flex;gap:8px;margin:8px 0}
+.btnrow button{flex:1}
+.badge{display:inline-block;min-width:20px;padding:1px 6px;border-radius:99px;background:var(--accent);color:#fff;font-size:12px;margin-left:6px}
+.overlay{position:fixed;inset:0;z-index:2000;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px}
+.ov-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:380px;width:100%;text-align:center}
+.ov-card p{color:var(--muted)}
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:3000;background:#fff;color:#111;font-weight:600;padding:10px 16px;border-radius:12px;box-shadow:0 6px 24px #0009;max-width:90vw;text-align:center;animation:pop .2s ease-out}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-8px)}}
+.leaflet-tooltip.lbl{background:#111;color:#fff;border:none;border-radius:6px;font-weight:700;padding:2px 6px;box-shadow:none}
+.leaflet-tooltip.lbl:before{display:none}
+.result li{justify-content:space-between}
+/* photos */
+.feed{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;flex-direction:column}
+.feed-h{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
+.feed-h b{flex:1;font-size:18px}
+.feed-list{flex:1;overflow:auto;padding:12px 16px calc(20px + env(safe-area-inset-bottom))}
+.post{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.post img{display:block;width:100%;height:auto;background:#000}
+.post .meta{padding:10px 12px;font-size:14px}
+.post .meta b{color:var(--text)}
+.post .cap{padding:0 12px 12px}
+.preview{max-width:100%;max-height:40vh;border-radius:12px;display:block;margin:0 auto 10px}
+.seg{display:flex;gap:6px;margin:8px 0}
+.seg button{flex:1;padding:10px;font-size:14px}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="photoInput" accept="image/*" hidden>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
+/* =====================================================================
+   JACHTSEIZOEN
+   1. Maak een gratis Firebase-project (console.firebase.google.com).
+   2. Zet aan: Build → Authentication → Sign-in method → "Anonymous".
+   3. Zet aan: Build → Realtime Database → Create database (Europe-west1),
+      en plak bij "Rules":
+        { "rules": { "games":  { "$code": { ".read": "auth != null", ".write": "auth != null" } },
+                     "photos": { "$code": { ".read": "auth != null", ".write": "auth != null" } } } }
+   4. Project settings → Your apps → Web app (</>) → kopieer de config
+      en plak die hieronder in plaats van null.
+   Laat het op null staan voor DEMO-modus (alles blijft op één apparaat).
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBIjMR_iDGfHqZlboHhmu0y9y83A9UVj-M",
+  authDomain: "jachtseizoen-b09e5.firebaseapp.com",
+  databaseURL: "https://jachtseizoen-b09e5-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "jachtseizoen-b09e5",
+  storageBucket: "jachtseizoen-b09e5.firebasestorage.app",
+  messagingSenderId: "462354145713",
+  appId: "1:462354145713:web:61c3e0e52511a765401d90"
+};
+/* Voorbeeld:
+const FIREBASE_CONFIG = {
+  apiKey: "...", authDomain: "...", databaseURL: "https://...europe-west1.firebasedatabase.app",
+  projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..."
+};
+*/
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const COLORS = ['#ff5a1f', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#ec4899', '#14b8a6', '#f97316'];
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const app = $('#app');
+
+/* ---------------- Backend: demo (lokaal) ---------------- */
+function localBackend() {
+  const KEY = 'jsz_demo_db';
+  let uid = sessionStorage.getItem('jsz_demo_uid');
+  if (!uid) { uid = 'u' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('jsz_demo_uid', uid); }
+  const ch = 'BroadcastChannel' in window ? new BroadcastChannel('jsz_demo') : null;
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const parts = p => p.split('/').filter(Boolean);
+  const getAt = (t, p) => parts(p).reduce((o, k) => (o == null ? undefined : o[k]), t);
+  function setAt(t, p, v) {
+    const ks = parts(p); let o = t;
+    for (let i = 0; i < ks.length - 1; i++) { if (typeof o[ks[i]] !== 'object' || o[ks[i]] === null) o[ks[i]] = {}; o = o[ks[i]]; }
+    const last = ks[ks.length - 1];
+    if (v === null || v === undefined) delete o[last]; else o[last] = JSON.parse(JSON.stringify(v));
+  }
+  const subs = new Set();
+  function notify() {
+    const t = read();
+    for (const s of subs) {
+      const v = getAt(t, s.path); const j = JSON.stringify(v ?? null);
+      if (j !== s.last) { s.last = j; s.cb(JSON.parse(j)); }
+    }
+  }
+  if (ch) ch.onmessage = notify;
+  addEventListener('storage', e => { if (e.key === KEY) notify(); });
+  const commit = t => {
+    try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (e) { toast('Demo-opslag is vol'); throw e; }
+    notify(); ch && ch.postMessage(1);
+  };
+  return {
+    demo: true, uid, now: () => Date.now(),
+    on(path, cb) {
+      const s = { path, cb, last: undefined }; subs.add(s);
+      setTimeout(() => { if (!subs.has(s)) return; const v = getAt(read(), path); s.last = JSON.stringify(v ?? null); cb(v ?? null); }, 0);
+      return () => subs.delete(s);
+    },
+    async get(path) { return getAt(read(), path) ?? null; },
+    async set(path, v) { const t = read(); setAt(t, path, v); commit(t); },
+    async update(path, obj) { const t = read(); for (const [k, v] of Object.entries(obj)) setAt(t, path + '/' + k, v); commit(t); },
+    async tx(path, fn) { const t = read(); const r = fn(getAt(t, path) ?? null); if (r !== undefined) { setAt(t, path, r); commit(t); } return r; },
+  };
+}
+
+/* ---------------- Backend: Firebase ---------------- */
+async function firebaseBackend(cfg) {
+  const B = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const [A, D, U] = await Promise.all([import(B + 'firebase-app.js'), import(B + 'firebase-database.js'), import(B + 'firebase-auth.js')]);
+  const fa = A.initializeApp(cfg);
+  const db = D.getDatabase(fa);
+  const auth = U.getAuth(fa);
+  await auth.authStateReady();
+  if (!auth.currentUser) await U.signInAnonymously(auth);
+  let offset = 0;
+  D.onValue(D.ref(db, '.info/serverTimeOffset'), s => { offset = s.val() || 0; });
+  const r = p => D.ref(db, p);
+  return {
+    demo: false, uid: auth.currentUser.uid, now: () => Date.now() + offset,
+    on(path, cb) { return D.onValue(r(path), s => cb(s.val())); },
+    async get(path) { return (await D.get(r(path))).val(); },
+    set: (p, v) => D.set(r(p), v),
+    update: (p, o) => D.update(r(p), o),
+    async tx(p, fn) { const res = await D.runTransaction(r(p), fn); return res.committed ? res.snapshot.val() : undefined; },
+  };
+}
+
+/* ---------------- State ---------------- */
+let DB, store, UID, S = null, CODE = null, unsub = null, unsubPhotos = null, screenKey = null;
+let map = null, L_pings = null, L_me = null, pingsKey = '', fittedPing = 0;
+let geoWatch = null, geoStatus = 'off', myPos = null, lastPushed = 0;
+let wakeLock = null, actx = null, tickTimer = null, lastSheet = '';
+let pingTried = new Set(), lastSeenPing = null;
+let PHOTOS = {}, photosSeen = null, feedOpen = false, sendTarget = 'all', pendingPhoto = null;
+
+const isHost = () => S?.meta?.hostId === UID;
+const meP = () => S?.players?.[UID];
+const teamOf = pid => S?.teams?.[S?.players?.[pid]?.teamId];
+const roleOf = pid => teamOf(pid)?.role || null;
+const pingNum = key => +key.slice(1);
+
+function saveSession(code, name) { store.setItem('jsz_session', JSON.stringify({ code })); store.setItem('jsz_name', name); }
+function clearSession() { store.removeItem('jsz_session'); }
+
+const mmss = ms => { ms = Math.max(0, ms); const s = Math.floor(ms / 1000), m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+const ago = ms => { const m = Math.floor(ms / 60000); return m < 1 ? 'net' : m === 1 ? '1 min geleden' : `${m} min geleden`; };
+const clock = t => new Date(t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+}
+function unlockAudio() { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {} }
+function beep(freq = 880) {
+  try {
+    if (actx) {
+      const o = actx.createOscillator(), g = actx.createGain(); const t = actx.currentTime;
+      o.frequency.value = freq; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .5);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .5);
+    }
+  } catch {}
+  try { navigator.vibrate?.([200, 100, 200]); } catch {}
+}
+
+/* ---------------- Boot ---------------- */
+async function boot() {
+  app.innerHTML = `<div class="center"><div class="spinner"></div><p class="muted">Laden…</p></div>`;
+  try { DB = FIREBASE_CONFIG ? await firebaseBackend(FIREBASE_CONFIG) : localBackend(); }
+  catch (e) {
+    app.innerHTML = `<div class="screen"><h1>Kan niet verbinden</h1><p class="muted">${esc(e.message)}</p><button class="primary" onclick="location.reload()">Opnieuw proberen</button></div>`;
+    return;
+  }
+  store = DB.demo ? sessionStorage : localStorage;
+  UID = DB.uid;
+  let sess = null; try { sess = JSON.parse(store.getItem('jsz_session') || 'null'); } catch {}
+  const urlCode = (new URLSearchParams(location.search).get('code') || '').toUpperCase();
+  if (sess?.code && (!urlCode || urlCode === sess.code)) {
+    const p = await DB.get(`games/${sess.code}/players/${UID}`);
+    if (p) { enterGame(sess.code); return; }
+    clearSession();
+  }
+  renderHome(urlCode);
+}
+
+/* ---------------- Home ---------------- */
+function stopAll() {
+  unsub?.(); unsub = null; unsubPhotos?.(); unsubPhotos = null;
+  clearInterval(tickTimer); tickTimer = null;
+  stopActive();
+  S = null; CODE = null; screenKey = null; PHOTOS = {}; photosSeen = null; closeFeed();
+}
+function stopActive() {
+  if (geoWatch != null) { navigator.geolocation.clearWatch(geoWatch); geoWatch = null; }
+  geoStatus = 'off';
+  wakeLock?.release?.().catch(() => {}); wakeLock = null;
+  if (map) { map.remove(); map = null; } pingsKey = ''; lastSheet = '';
+}
+
+function renderHome(prefill = '', msg = '') {
+  stopAll();
+  const name = store.getItem('jsz_name') || '';
+  app.innerHTML = `
+  <div class="screen">
+    ${DB.demo ? '<div class="banner"><b>Demo-modus</b>: alles blijft op dit apparaat. Vul de Firebase-config in om met vrienden te spelen.</div>' : ''}
+    <div class="logo">🎯</div>
+    <h1>Jachtseizoen</h1>
+    <p class="muted">Ren, verstop je en hoop dat de jagers je niet vinden.</p>
+    <label>Je naam<input id="name" maxlength="20" placeholder="Bijv. Jesse" value="${esc(name)}" autocomplete="nickname"></label>
+    <label>Spelcode<input id="code" maxlength="5" placeholder="ABCDE" value="${esc(prefill)}" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"></label>
+    <button id="join" class="primary">Meedoen</button>
+    <div class="or">of</div>
+    <button id="create">Nieuw spel maken</button>
+    <p id="err" class="err">${esc(msg)}</p>
+  </div>`;
+  const err = t => { $('#err').textContent = t; };
+  const getName = () => { const n = $('#name').value.trim(); if (!n) { err('Vul eerst je naam in.'); $('#name').focus(); } return n; };
+  $('#create').onclick = async e => { const n = getName(); if (!n) return; e.target.disabled = true; try { await createGame(n); } catch (x) { err('Mislukt: ' + x.message); e.target.disabled = false; } };
+  $('#join').onclick = async e => {
+    const n = getName(); if (!n) return;
+    const c = $('#code').value.trim().toUpperCase();
+    if (c.length !== 5) { err('Vul de spelcode van 5 tekens in.'); return; }
+    e.target.disabled = true;
+    try { await joinGame(c, n); } catch (x) { err(x.message); e.target.disabled = false; }
+  };
+}
+
+async function createGame(name) {
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+    if (!(await DB.get(`games/${code}/meta`))) break;
+  }
+  const now = DB.now();
+  await DB.set(`games/${code}`, {
+    meta: { hostId: UID, createdAt: now, intervalMin: 15, durationMin: 90, status: 'lobby' },
+    teams: {
+      t1: { name: 'Jagers', role: 'hunter', color: COLORS[0], order: 0 },
+      t2: { name: 'Team 1', role: 'runner', color: COLORS[1], order: 1 },
+    },
+    players: { [UID]: { name, teamId: 't1', joinedAt: now } },
+  });
+  saveSession(code, name); enterGame(code);
+}
+
+async function joinGame(code, name) {
+  const meta = await DB.get(`games/${code}/meta`);
+  if (!meta) throw new Error('Spel niet gevonden. Klopt de code?');
+  const p = await DB.get(`games/${code}/players/${UID}`);
+  if (p) await DB.update(`games/${code}/players/${UID}`, { name });
+  else await DB.set(`games/${code}/players/${UID}`, { name, joinedAt: DB.now() });
+  saveSession(code, name); enterGame(code);
+}
+
+async function leaveGame() {
+  if (!confirm('Weet je zeker dat je het spel wilt verlaten?')) return;
+  const code = CODE, others = Object.keys(S?.players || {}).filter(p => p !== UID);
+  const upd = { [`players/${UID}`]: null, [`live/${UID}`]: null };
+  if (isHost() && others.length) upd['meta/hostId'] = others[0];
+  clearSession(); stopAll();
+  try { if (others.length) await DB.update(`games/${code}`, upd); else await DB.set(`games/${code}`, null); } catch {}
+  renderHome();
+}
+
+function share() {
+  const url = location.origin + location.pathname + '?code=' + CODE;
+  const text = `Doe mee met Jachtseizoen! Code: ${CODE}`;
+  if (navigator.share) navigator.share({ title: 'Jachtseizoen', text, url }).catch(() => {});
+  else navigator.clipboard?.writeText(`${text}\n${url}`).then(() => toast('Link gekopieerd'), () => toast(url));
+}
+
+/* ---------------- Game sync ---------------- */
+function enterGame(code) {
+  stopAll();
+  CODE = code;
+  app.innerHTML = `<div class="center"><div class="spinner"></div><p class="muted">Verbinden…</p></div>`;
+  const loadTimer = setTimeout(() => { if (!S) renderHome('', 'Verbinden duurt te lang. Probeer het opnieuw.'); }, 15000);
+  unsub = DB.on(`games/${code}`, g => {
+    clearTimeout(loadTimer);
+    if (!g || !g.meta) { clearSession(); renderHome('', 'Dit spel bestaat niet meer.'); return; }
+    S = g; render();
+  });
+  unsubPhotos = DB.on(`photos/${code}`, ph => { PHOTOS = ph || {}; onPhotos(); });
+  tickTimer = setInterval(tick, 500);
+}
+
+function render() {
+  if (!meP()) { clearSession(); renderHome('', 'Je zit niet (meer) in dit spel.'); return; }
+  const st = S.meta.status;
+  const key = st === 'lobby' ? 'lobby-' + isHost() : st === 'running' ? 'game' : 'ended-' + isHost();
+  if (key !== screenKey) {
+    if (screenKey === 'game' || key !== 'game') stopActive();
+    screenKey = key;
+    if (st === 'lobby') buildLobby(); else if (st === 'running') buildGame(); else buildEnded();
+  }
+  if (st === 'lobby') updateLobby(); else if (st === 'running') updateGame(); else updateEnded();
+  if (feedOpen) renderFeed();
+}
+
+/* ---------------- Lobby ---------------- */
+function buildLobby() {
+  const host = isHost();
+  const opt = (vals, fmt) => vals.map(v => `<option value="${v}">${fmt(v)}</option>`).join('');
+  app.innerHTML = `
+  <div class="screen">
+    ${DB.demo ? '<div class="banner">Demo-modus — open een tweede tabblad om een speler te simuleren.</div>' : ''}
+    <div class="card codebox">
+      <div><small class="muted">Spelcode</small><div class="code">${esc(CODE)}</div></div>
+      <button class="small primary" id="share">Delen</button>
+    </div>
+    <div class="card">
+      ${host ? `
+        <div class="row"><span style="flex:1">Ping elke</span><select id="interval" class="mini">${opt([1, 5, 10, 15, 20, 30], v => v + ' min')}</select></div>
+        <div class="row" style="margin-top:10px"><span style="flex:1">Speeltijd</span><select id="duration" class="mini">${opt([30, 60, 90, 120, 180, 0], v => v ? v + ' min' : 'Onbeperkt')}</select></div>`
+      : `<div id="settingsText"></div>`}
+    </div>
+    <h3>Teams</h3>
+    <div id="teams"></div>
+    ${host ? `
+      <div class="card">
+        <div class="row"><input id="newTeam" maxlength="20" placeholder="Nieuw team"><select id="newRole" class="mini"><option value="runner">Lopers</option><option value="hunter">Jagers</option></select></div>
+        <button id="addTeam" style="margin-top:8px">+ Team toevoegen</button>
+      </div>
+      <p id="startHint" class="muted small"></p>
+      <button class="primary" id="start">Start het spel</button>`
+    : `<p class="muted" style="text-align:center">Wachten tot de host het spel start…</p>`}
+    <div class="card small muted">
+      <b style="color:var(--text)">Zo werkt het</b><br>
+      Lopers delen hun locatie. De jagers zien die alleen bij elke ping. Houd de app open: hij houdt je scherm vanzelf aan. Neem een powerbank mee.
+    </div>
+    <button class="link" id="leave">Spel verlaten</button>
+  </div>`;
+  $('#share').onclick = share;
+  $('#leave').onclick = leaveGame;
+  $('#teams').onclick = onTeamsClick;
+  $('#teams').onchange = onTeamsChange;
+  if (host) {
+    $('#interval').onchange = e => DB.update(`games/${CODE}/meta`, { intervalMin: +e.target.value });
+    $('#duration').onchange = e => DB.update(`games/${CODE}/meta`, { durationMin: +e.target.value });
+    $('#addTeam').onclick = () => {
+      const name = $('#newTeam').value.trim(); if (!name) { $('#newTeam').focus(); return; }
+      const n = Object.keys(S.teams || {}).length;
+      DB.set(`games/${CODE}/teams/t${Date.now().toString(36)}`, { name, role: $('#newRole').value, color: COLORS[n % COLORS.length], order: n });
+      $('#newTeam').value = '';
+    };
+    $('#start').onclick = startGame;
+  }
+}
+
+function setSel(sel, v) { const el = $(sel); if (el && document.activeElement !== el) el.value = String(v); }
+
+function updateLobby() {
+  const m = S.meta, host = isHost();
+  $('#teams').innerHTML = teamsHTML();
+  if (host) {
+    setSel('#interval', m.intervalMin); setSel('#duration', m.durationMin);
+    const { hunters, runners } = counts();
+    const hint = !hunters ? 'Er moet minstens één jager zijn.' : !runners ? 'Er moet minstens één loper zijn.' : `${hunters} jager(s) en ${runners} loper(s) klaar.`;
+    $('#startHint').textContent = hint;
+    $('#start').disabled = !hunters || !runners;
+  } else {
+    $('#settingsText').textContent = `Ping elke ${m.intervalMin} min · ${m.durationMin ? m.durationMin + ' min speeltijd' : 'onbeperkte speeltijd'}`;
+  }
+}
+
+function counts() {
+  let hunters = 0, runners = 0;
+  for (const pid of Object.keys(S.players || {})) { const r = roleOf(pid); if (r === 'hunter') hunters++; if (r === 'runner') runners++; }
+  return { hunters, runners };
+}
+
+function sortedTeams() { return Object.entries(S.teams || {}).sort((a, b) => (a[1].order ?? 0) - (b[1].order ?? 0)); }
+
+function teamsHTML() {
+  const host = isHost(), teams = sortedTeams(), players = Object.entries(S.players || {}), mine = meP().teamId;
+  const moveSel = pid => `<select class="mini move" data-pid="${pid}"><option value="">Verplaats…</option>${teams.map(([tid, t]) => `<option value="${tid}">${esc(t.name)}</option>`).join('')}<option value="__kick">Verwijderen</option></select>`;
+  const li = (pid, p) => `<li><span>${esc(p.name)}${pid === UID ? ' <em>(jij)</em>' : ''}${pid === S.meta.hostId ? ' 👑' : ''}</span>${host && pid !== UID ? moveSel(pid) : ''}</li>`;
+  let h = '';
+  for (const [tid, t] of teams) {
+    const ps = players.filter(([, p]) => p.teamId === tid);
+    h += `<div class="team" style="--c:${t.color}">
+      <div class="team-h"><span class="dot"></span><b>${esc(t.name)}</b><span class="tag ${t.role}">${t.role === 'hunter' ? '🎯 Jagers' : '🏃 Lopers'}</span>
+        ${host ? `<button class="small" data-act="role" data-id="${tid}">Wissel</button>${ps.length ? '' : `<button class="small" data-act="del" data-id="${tid}">✕</button>`}` : ''}
+      </div>
+      <ul>${ps.map(([pid, p]) => li(pid, p)).join('') || '<li class="muted small">Nog niemand</li>'}</ul>
+      ${mine !== tid ? `<button class="small" data-act="join" data-id="${tid}">Bij dit team</button>` : ''}
+    </div>`;
+  }
+  const loose = players.filter(([, p]) => !p.teamId || !S.teams?.[p.teamId]);
+  if (loose.length) h += `<div class="team" style="--c:#555"><div class="team-h"><b>Nog geen team</b></div><ul>${loose.map(([pid, p]) => li(pid, p)).join('')}</ul></div>`;
+  return h;
+}
+
+function onTeamsClick(e) {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const id = b.dataset.id, act = b.dataset.act;
+  if (act === 'join') DB.update(`games/${CODE}/players/${UID}`, { teamId: id });
+  if (act === 'role') DB.update(`games/${CODE}/teams/${id}`, { role: S.teams[id].role === 'hunter' ? 'runner' : 'hunter' });
+  if (act === 'del') DB.set(`games/${CODE}/teams/${id}`, null);
+}
+function onTeamsChange(e) {
+  const s = e.target.closest('select.move'); if (!s || !s.value) return;
+  const pid = s.dataset.pid;
+  if (s.value === '__kick') { if (confirm(`${S.players[pid]?.name} verwijderen?`)) DB.set(`games/${CODE}/players/${pid}`, null); }
+  else DB.update(`games/${CODE}/players/${pid}`, { teamId: s.value });
+  s.value = '';
+}
+
+async function startGame() {
+  const now = DB.now(), m = S.meta;
+  const upd = {
+    'meta/status': 'running', 'meta/startAt': now, 'meta/endAt': m.durationMin ? now + m.durationMin * 60000 : null,
+    'meta/endedAt': null, 'meta/endReason': null, pings: null, live: null,
+  };
+  for (const pid of Object.keys(S.players || {})) { upd[`players/${pid}/caught`] = null; upd[`players/${pid}/caughtAt`] = null; }
+  await DB.update(`games/${CODE}`, upd);
+}
+
+/* ---------------- Game ---------------- */
+function buildGame() {
+  pingTried = new Set(); fittedPing = 0; lastSheet = ''; pingsKey = ''; lastSeenPing = null;
+  app.innerHTML = `
+  <div class="game">
+    <div class="topbar">
+      <div id="role" class="role"></div>
+      <div class="count" id="countWrap"><small>Volgende ping</small><b id="countdown">--:--</b></div>
+      <div class="remain"><small>Speeltijd</small><b id="remain">--</b></div>
+    </div>
+    <div class="mapwrap">
+      <div id="map"></div>
+      <button class="fab f1" id="centerMe" title="Mijn locatie">◎</button>
+      <button class="fab f2" id="fitAll" title="Alles tonen">⤢</button>
+    </div>
+    <div class="sheet" id="sheet"></div>
+  </div>
+  <div class="overlay" id="tapStart"><div class="ov-card">
+    <div class="logo">🏁</div><h2>Het spel loopt!</h2>
+    <p>Tik op start om je locatie, scherm-aan en geluid te activeren.</p>
+    <button class="primary" id="go">Start</button>
+  </div></div>`;
+  initMap();
+  $('#go').onclick = () => { $('#tapStart')?.remove(); unlockAudio(); startGeo(); keepAwake(); };
+  $('#centerMe').onclick = () => { if (myPos && map) map.setView([myPos.lat, myPos.lng], Math.max(map.getZoom(), 16)); else toast('Nog geen locatie'); };
+  $('#fitAll').onclick = () => fitMap(true);
+  $('#sheet').onclick = onSheetClick;
+}
+
+function initMap() {
+  if (!window.L) { $('#map').innerHTML = '<p class="muted" style="padding:20px">Kaart kon niet laden (geen internet?)</p>'; return; }
+  map = L.map('map', { zoomControl: false }).setView([52.9, 6.1], 8);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  L.control.zoom({ position: 'topright' }).addTo(map);
+  L_pings = L.layerGroup().addTo(map);
+  L_me = L.layerGroup().addTo(map);
+  setTimeout(() => map?.invalidateSize(), 100);
+}
+
+function visibleRunners() {
+  const myRole = roleOf(UID), myTeam = meP().teamId;
+  return Object.keys(S.players || {}).filter(pid => roleOf(pid) === 'runner' && (myRole === 'hunter' || (myRole === 'runner' && S.players[pid].teamId === myTeam)));
+}
+
+function lastPing(pid) {
+  const keys = Object.keys(S.pings || {}).sort((a, b) => pingNum(b) - pingNum(a));
+  for (const k of keys) { const p = S.pings[k]?.[pid]; if (p) return { k: pingNum(k), ...p }; }
+  return null;
+}
+
+function drawPings() {
+  if (!map) return;
+  const vis = visibleRunners();
+  const key = JSON.stringify([vis, S.pings || {}, vis.map(p => [S.players[p].caught, teamOf(p)?.color, S.players[p].name])]);
+  if (key === pingsKey) return; pingsKey = key;
+  L_pings.clearLayers();
+  for (const pid of vis) {
+    const p = S.players[pid], color = teamOf(pid)?.color || '#999';
+    const pts = Object.keys(S.pings || {}).sort((a, b) => pingNum(a) - pingNum(b))
+      .map(k => ({ k: pingNum(k), ...(S.pings[k][pid] || {}) })).filter(x => x.lat != null);
+    if (!pts.length) continue;
+    if (pts.length > 1) L.polyline(pts.map(x => [x.lat, x.lng]), { color, weight: 2, opacity: .45, dashArray: '4 6' }).addTo(L_pings);
+    pts.slice(0, -1).forEach(x => L.circleMarker([x.lat, x.lng], { radius: 5, color, fillColor: color, fillOpacity: .35, weight: 1 }).bindTooltip(`Ping ${x.k}`).addTo(L_pings));
+    const last = pts[pts.length - 1];
+    if (last.acc) L.circle([last.lat, last.lng], { radius: Math.min(last.acc, 300), color, weight: 1, fillOpacity: .08 }).addTo(L_pings);
+    L.circleMarker([last.lat, last.lng], { radius: 11, color: '#fff', weight: 3, fillColor: color, fillOpacity: p.caught ? .3 : 1 })
+      .bindTooltip(`${p.caught ? '✕ ' : ''}${p.name} · ${last.k}`, { permanent: true, direction: 'top', offset: [0, -10], className: 'lbl' })
+      .addTo(L_pings);
+  }
+  const maxPing = Math.max(0, ...Object.keys(S.pings || {}).map(pingNum));
+  if (maxPing > fittedPing) { fittedPing = maxPing; fitMap(false); }
+}
+
+function fitMap(includeMe) {
+  if (!map) return;
+  const pts = [];
+  L_pings.eachLayer(l => { if (l.getLatLng) pts.push(l.getLatLng()); });
+  if ((includeMe || !pts.length) && myPos) pts.push(L.latLng(myPos.lat, myPos.lng));
+  if (!pts.length) return;
+  if (pts.length === 1) map.setView(pts[0], 16); else map.fitBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 17 });
+}
+
+function drawMe() {
+  if (!map || !myPos) return;
+  L_me.clearLayers();
+  L.circle([myPos.lat, myPos.lng], { radius: Math.min(myPos.acc || 0, 200), color: '#3b82f6', weight: 1, fillOpacity: .1 }).addTo(L_me);
+  L.circleMarker([myPos.lat, myPos.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#3b82f6', fillOpacity: 1 }).addTo(L_me);
+  if (!drawMe.done) { drawMe.done = true; if (!Object.keys(S?.pings || {}).length) map.setView([myPos.lat, myPos.lng], 16); }
+}
+
+function startGeo() {
+  if (geoWatch != null) return;
+  if (!navigator.geolocation) { geoStatus = 'error'; updateGame(); return; }
+  geoStatus = 'waiting'; drawMe.done = false;
+  geoWatch = navigator.geolocation.watchPosition(
+    p => { myPos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }; geoStatus = 'ok'; drawMe(); pushLive(false); updateGame(); },
+    e => { geoStatus = e.code === 1 ? 'denied' : 'error'; updateGame(); },
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+}
+
+function pushLive(force) {
+  if (!S || S.meta.status !== 'running' || !myPos || roleOf(UID) !== 'runner' || meP().caught) return;
+  const now = DB.now();
+  if (!force && now - lastPushed < 5000) return;
+  lastPushed = now;
+  DB.set(`games/${CODE}/live/${UID}`, { ...myPos, t: now }).catch(() => {});
+}
+
+async function keepAwake() {
+  try {
+    if ('wakeLock' in navigator && !wakeLock && document.visibilityState === 'visible') {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; lastSheet = ''; updateGame(); });
+    }
+  } catch {}
+  lastSheet = ''; updateGame();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && screenKey === 'game') { if (!$('#tapStart')) keepAwake(); pushLive(true); }
+});
+
+function tick() {
+  if (!S) return;
+  const m = S.meta, now = DB.now();
+  if (m.status !== 'running') return;
+  const iv = m.intervalMin * 60000, el = now - m.startAt, cur = Math.floor(el / iv);
+  const left = iv - (el % iv);
+  const cd = $('#countdown');
+  if (cd) { cd.textContent = el < 0 ? '--:--' : mmss(left); $('#countWrap').classList.toggle('soon', left < 60000); }
+  const rm = $('#remain');
+  if (rm) rm.textContent = m.endAt ? mmss(m.endAt - now) : '∞';
+  if (now - lastPushed > 10000) pushLive(true);
+  if (cur >= 1) doPing(cur);
+  if (m.endAt && now >= m.endAt) endGame('time');
+  if (now % 15000 < 500) updateGame();
+}
+
+function doPing(k) {
+  if (pingTried.has(k)) return;
+  pingTried.add(k);
+  const at = S.meta.startAt + k * S.meta.intervalMin * 60000;
+  for (const pid of Object.keys(S.players || {})) {
+    const p = S.players[pid];
+    if (roleOf(pid) !== 'runner' || (p.caught && p.caughtAt <= at)) continue;
+    if (S.pings?.['p' + k]?.[pid]) continue;
+    const live = S.live?.[pid];
+    const val = live ? { lat: live.lat, lng: live.lng, acc: live.acc || 0, t: live.t } : { none: true, t: DB.now() };
+    DB.tx(`games/${CODE}/pings/p${k}/${pid}`, curv => (curv == null ? val : undefined)).catch(() => {});
+  }
+}
+
+async function endGame(reason) {
+  if (S?.meta?.status !== 'running') return;
+  const ok = await DB.tx(`games/${CODE}/meta/status`, s => (s === 'running' ? 'ended' : undefined)).catch(() => undefined);
+  if (ok) DB.update(`games/${CODE}/meta`, { endedAt: DB.now(), endReason: reason }).catch(() => {});
+}
+
+function updateGame() {
+  if (screenKey !== 'game' || !S) return;
+  const me = meP(), team = teamOf(UID), role = team?.role;
+  // ping notifications
+  const maxPing = Math.max(0, ...Object.keys(S.pings || {}).map(pingNum));
+  if (lastSeenPing === null) lastSeenPing = maxPing;
+  else if (maxPing > lastSeenPing) {
+    lastSeenPing = maxPing;
+    if (role === 'hunter') { beep(); toast(`📍 Ping ${maxPing}: nieuwe locaties!`); }
+    else if (role === 'runner' && !me.caught) { beep(660); toast(`📍 Ping ${maxPing}: de jagers zien nu waar je bent!`); }
+  }
+  // all runners caught?
+  const runners = Object.keys(S.players).filter(p => roleOf(p) === 'runner');
+  if (runners.length && runners.every(p => S.players[p].caught)) { endGame('caught'); return; }
+  if (!$('#role')) return;
+
+  $('#role').innerHTML = team ? `${esc(me.name)}<br><span class="tag ${role}">${role === 'hunter' ? '🎯' : '🏃'} ${esc(team.name)}</span>` : esc(me.name);
+  drawPings();
+
+  let h = '';
+  if (!team) {
+    h += `<h3>Kies je team</h3>` + sortedTeams().map(([tid, t]) => `<button class="small" style="margin:4px" data-act="join" data-id="${tid}">${esc(t.name)} (${t.role === 'hunter' ? 'jagers' : 'lopers'})</button>`).join('');
+  } else if (role === 'runner') {
+    const g = { off: ['warn', 'Locatie staat nog uit — tik op Start'], waiting: ['warn', 'Locatie zoeken…'], ok: ['ok', `Locatie wordt gedeeld (±${myPos?.acc ?? '?'} m)`], denied: ['bad', 'Geen toestemming voor je locatie! Zet locatie aan voor je browser in je instellingen en herlaad.'], error: ['bad', 'Locatie werkt niet. Staat GPS aan?'] }[geoStatus];
+    h += `<div class="status">
+      <div class="st ${me.caught ? 'warn' : g[0]}">📡 ${me.caught ? 'Je deelt je locatie niet meer' : g[1]}</div>
+      <div class="st ${wakeLock ? 'ok' : 'warn'}">🔆 ${wakeLock ? 'Scherm blijft aan' : 'Scherm blijft niet vanzelf aan — zet automatische vergrendeling uit'}</div>
+    </div>`;
+    h += me.caught ? `<div class="caughtbox">Je bent gepakt 😵</div>` : `<button class="danger" data-act="caughtme">Ik ben gepakt</button>`;
+  } else {
+    h += `<div class="status"><div class="st ${geoStatus === 'ok' ? 'ok' : 'warn'}">📡 ${geoStatus === 'ok' ? 'Je ziet je eigen locatie (blauw)' : geoStatus === 'denied' ? 'Geen toestemming voor je locatie' : 'Eigen locatie zoeken…'}</div></div>`;
+  }
+  h += photoButtonsHTML();
+  const list = role === 'hunter' ? runners : role === 'runner' ? runners : [];
+  if (list.length) {
+    h += `<h3>Lopers</h3><ul class="runners">`;
+    const now = DB.now();
+    for (const pid of list) {
+      const p = S.players[pid], t = teamOf(pid), lp = role === 'hunter' || t === team ? lastPing(pid) : null;
+      const info = p.caught ? `gepakt om ${clock(p.caughtAt)}` : role === 'hunter' || t === team ? (lp ? (lp.none ? `ping ${lp.k}: geen signaal` : `ping ${lp.k} · ${ago(now - lp.t)}`) : 'nog geen ping') : 'vrij';
+      h += `<li><span class="dot" style="--c:${t?.color || '#999'}"></span>
+        <span class="who" ${lp && !lp.none ? `data-act="focus" data-pid="${pid}"` : ''}><span class="${p.caught ? 'gone' : ''}">${esc(p.name)}${pid === UID ? ' <em>(jij)</em>' : ''}</span><small>${esc(t?.name || '')} · ${info}</small></span>
+        ${role === 'hunter' ? (p.caught ? (isHost() ? `<button class="small" data-act="uncatch" data-pid="${pid}">Herstel</button>` : '✓') : `<button class="small" data-act="catch" data-pid="${pid}">Gepakt</button>`) : ''}
+      </li>`;
+    }
+    h += `</ul>`;
+  }
+  if (isHost()) h += `<button class="danger" style="margin-top:14px" data-act="end">Spel beëindigen</button>`;
+  h += `<button class="link" data-act="leave">Spel verlaten</button>`;
+  if (h !== lastSheet) { lastSheet = h; $('#sheet').innerHTML = h; }
+}
+
+function onSheetClick(e) {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, pid = b.dataset.pid;
+  if (act === 'join') DB.update(`games/${CODE}/players/${UID}`, { teamId: b.dataset.id });
+  if (act === 'caughtme' && confirm('Ben je echt gepakt?')) DB.update(`games/${CODE}/players/${UID}`, { caught: true, caughtAt: DB.now() });
+  if (act === 'catch' && confirm(`${S.players[pid].name} gepakt?`)) DB.update(`games/${CODE}/players/${pid}`, { caught: true, caughtAt: DB.now() });
+  if (act === 'uncatch') DB.update(`games/${CODE}/players/${pid}`, { caught: null, caughtAt: null });
+  if (act === 'focus') { const lp = lastPing(pid); if (lp && map) map.setView([lp.lat, lp.lng], 17); }
+  if (act === 'end' && confirm('Spel nu beëindigen voor iedereen?')) endGame('host');
+  if (act === 'leave') leaveGame();
+  if (act === 'photo') pickPhoto();
+  if (act === 'feed') openFeed();
+}
+
+/* ---------------- Ended ---------------- */
+function buildEnded() {
+  app.innerHTML = `<div class="screen"><div class="logo">🏆</div><h1>Spel voorbij</h1><p class="muted" id="why"></p>
+    <div class="card"><ul class="runners result" id="results"></ul></div>
+    <div id="endPhotos"></div>
+    ${isHost() ? `<button class="primary" id="again">Nieuw potje (terug naar teams)</button>` : `<p class="muted">De host kan een nieuw potje starten.</p>`}
+    <button class="link" id="leave">Spel verlaten</button></div>`;
+  $('#leave').onclick = leaveGame;
+  $('#endPhotos').onclick = onSheetClick;
+  if (isHost()) $('#again').onclick = () => DB.update(`games/${CODE}`, { 'meta/status': 'lobby', pings: null, live: null });
+}
+function updateEnded() {
+  const m = S.meta;
+  $('#why').textContent = { time: 'De tijd is om.', caught: 'Alle lopers zijn gepakt!', host: 'De host heeft het spel beëindigd.' }[m.endReason] || '';
+  const runners = Object.keys(S.players).filter(p => roleOf(p) === 'runner');
+  $('#results').innerHTML = runners.map(pid => {
+    const p = S.players[pid], t = teamOf(pid);
+    return `<li><span class="dot" style="--c:${t?.color || '#999'}"></span><span class="who">${esc(p.name)}<small>${esc(t?.name || '')}</small></span>
+      <b>${p.caught ? `gepakt na ${mmss(p.caughtAt - m.startAt)}` : 'Ontsnapt! 🎉'}</b></li>`;
+  }).join('') || '<li class="muted">Geen lopers</li>';
+  $('#endPhotos').innerHTML = photoButtonsHTML();
+}
+
+/* ---------------- Photos ---------------- */
+function visiblePhotos() {
+  const mine = meP()?.teamId;
+  return Object.entries(PHOTOS).map(([id, p]) => ({ id, ...p }))
+    .filter(p => p.to === 'all' || p.by === UID || (p.to === 'team' && p.team && p.team === mine))
+    .sort((a, b) => b.t - a.t);
+}
+function photoButtonsHTML() {
+  const vis = visiblePhotos();
+  const unseen = photosSeen == null ? 0 : vis.filter(p => p.t > photosSeen && p.by !== UID).length;
+  return `<div class="btnrow"><button data-act="photo">📷 Foto sturen</button><button data-act="feed">🖼️ Foto's${vis.length ? ` (${vis.length})` : ''}${unseen ? `<span class="badge">${unseen}</span>` : ''}</button></div>`;
+}
+function onPhotos() {
+  const vis = visiblePhotos();
+  const newest = vis[0]?.t || 0;
+  if (photosSeen == null) photosSeen = newest;
+  else {
+    const fresh = vis.filter(p => p.t > (onPhotos.lastNotified || photosSeen) && p.by !== UID);
+    if (fresh.length) { onPhotos.lastNotified = fresh[0].t; beep(1040); toast(`📷 Nieuwe foto van ${fresh[0].name}`); }
+  }
+  if (feedOpen) { photosSeen = Math.max(photosSeen, newest); renderFeed(); }
+  lastSheet = '';
+  if (screenKey === 'game') updateGame(); else if (screenKey?.startsWith('ended')) updateEnded();
+}
+
+function pickPhoto() { unlockAudio(); const inp = $('#photoInput'); inp.value = ''; inp.click(); }
+$('#photoInput').addEventListener('change', async e => {
+  const f = e.target.files?.[0]; if (!f) return;
+  try { pendingPhoto = await shrinkImage(f, 1024, .6); }
+  catch { toast('Kon deze foto niet openen'); return; }
+  showSendDialog();
+});
+
+function shrinkImage(file, max, q) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', q));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad image')); };
+    img.src = url;
+  });
+}
+
+function showSendDialog() {
+  document.querySelector('#sendDlg')?.remove();
+  const team = teamOf(UID);
+  const d = document.createElement('div'); d.className = 'overlay'; d.id = 'sendDlg';
+  d.innerHTML = `<div class="ov-card" style="text-align:left">
+    <img class="preview" src="${pendingPhoto}" alt="">
+    <input id="cap" maxlength="120" placeholder="Bijschrift (optioneel)">
+    <div class="seg">
+      <button data-to="all" class="${sendTarget === 'all' ? 'on' : ''}">Iedereen</button>
+      <button data-to="team" class="${sendTarget === 'team' ? 'on' : ''}" ${team ? '' : 'disabled'}>Alleen ${esc(team?.name || 'mijn team')}</button>
+    </div>
+    <div class="btnrow"><button id="cancelSend">Annuleer</button><button class="primary" id="doSend">Versturen</button></div>
+  </div>`;
+  document.body.appendChild(d);
+  d.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { sendTarget = b.dataset.to; d.querySelectorAll('[data-to]').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#cancelSend').onclick = () => { pendingPhoto = null; d.remove(); };
+  $('#doSend').onclick = async e => {
+    e.target.disabled = true; e.target.textContent = 'Versturen…';
+    const to = sendTarget === 'team' && team ? 'team' : 'all';
+    try {
+      await DB.set(`photos/${CODE}/f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, {
+        by: UID, name: meP()?.name || '?', team: meP()?.teamId || null, to, caption: $('#cap').value.trim(), data: pendingPhoto, t: DB.now(),
+      });
+      pendingPhoto = null; d.remove(); toast('Foto verstuurd');
+    } catch { e.target.disabled = false; e.target.textContent = 'Versturen'; toast('Versturen mislukt'); }
+  };
+}
+
+function openFeed() {
+  feedOpen = true;
+  photosSeen = Math.max(photosSeen || 0, visiblePhotos()[0]?.t || 0);
+  const f = document.createElement('div'); f.className = 'feed'; f.id = 'feed';
+  f.innerHTML = `<div class="feed-h"><b>Foto's</b><button class="small primary" id="feedSend">📷 Sturen</button><button class="small" id="feedClose">Sluiten</button></div><div class="feed-list" id="feedList"></div>`;
+  document.body.appendChild(f);
+  $('#feedClose').onclick = closeFeed; $('#feedSend').onclick = pickPhoto;
+  renderFeed();
+}
+function closeFeed() {
+  feedOpen = false; $('#feed')?.remove(); lastSheet = '';
+  if (screenKey === 'game') updateGame(); else if (screenKey?.startsWith('ended') && S) updateEnded();
+}
+function renderFeed() {
+  const list = $('#feedList'); if (!list) return;
+  const vis = visiblePhotos();
+  const key = vis.map(p => p.id).join(',');
+  if (list.dataset.key === key) return; list.dataset.key = key;
+  list.innerHTML = vis.length ? '' : '<p class="muted" style="text-align:center;margin-top:40px">Nog geen foto\'s. Stuur de eerste!</p>';
+  for (const p of vis) {
+    const el = document.createElement('div'); el.className = 'post';
+    const img = document.createElement('img'); img.loading = 'lazy'; img.alt = '';
+    if (typeof p.data === 'string' && p.data.startsWith('data:image/')) img.src = p.data;
+    const meta = document.createElement('div'); meta.className = 'meta muted';
+    const b = document.createElement('b'); b.textContent = p.name || '?';
+    meta.append(b, ` · ${clock(p.t)}${p.to === 'team' ? ' · alleen team' : ''}`);
+    el.append(img, meta);
+    if (p.caption) { const c = document.createElement('div'); c.className = 'cap'; c.textContent = p.caption; el.append(c); }
+    list.append(el);
+  }
+}
+
+boot();
+</script>
+</body>
+</html>
