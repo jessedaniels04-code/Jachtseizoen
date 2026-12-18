@@ -3,104 +3,136 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f1012">
+<meta name="theme-color" content="#05080a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jachtseizoen">
 <title>Jachtseizoen</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <style>
-:root{--bg:#0f1012;--card:#1a1c20;--card2:#22252a;--line:#2c3036;--text:#f2f3f5;--muted:#9aa0a8;--accent:#ff5a1f;--ok:#22c55e;--warn:#eab308;--bad:#ef4444}
+:root{--bg:#05080a;--panel:#0a1114;--panel2:#0e181b;--line:#1b3a31;--text:#d6fbe6;--muted:#6e9c88;--accent:#33ff99;--hunt:#ff3b3b;--warn:#ffcc33;--ok:#33ff99;--bad:#ff4d4d;--card:var(--panel);--card2:var(--panel2);
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--head:"Chakra Petch","JetBrains Mono",system-ui,sans-serif}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-h1,h2,h3{margin:.2em 0 .4em;line-height:1.15}
-h1{font-size:34px;letter-spacing:-.02em}
-h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:18px}
-button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:14px 16px;width:100%;cursor:pointer}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.45 var(--mono);-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(51,255,153,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(51,255,153,.045) 1px,transparent 1px);background-size:28px 28px}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:4000;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);opacity:.45}
+#app{position:relative;z-index:1}
+h1,h2,h3{font-family:var(--head);margin:.2em 0 .4em;line-height:1.1;text-transform:uppercase}
+h1{font-size:38px;letter-spacing:.08em;color:var(--accent);text-shadow:0 0 14px rgba(51,255,153,.45)}
+h2{letter-spacing:.06em;color:var(--accent)}
+h3{font-size:13px;letter-spacing:.18em;color:var(--muted);margin-top:22px}
+h3::before{content:"// ";color:var(--accent)}
+.kicker{font-size:11px;letter-spacing:.22em;color:var(--hunt);text-transform:uppercase;margin-top:6px}
+button{font:600 14px/1.2 var(--head);text-transform:uppercase;letter-spacing:.1em;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:4px;padding:15px 16px;width:100%;cursor:pointer}
 button:active{transform:scale(.98)}
-button:disabled{opacity:.45}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-button.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
-button.small{width:auto;padding:7px 11px;font-size:14px;border-radius:9px}
-button.link{background:none;border:none;color:var(--muted);font-weight:500;text-decoration:underline;padding:10px}
-input,select{font:inherit;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0b0c0e;color:var(--text);margin-top:6px}
-select.mini{width:auto;padding:6px 8px;margin:0;font-size:14px;border-radius:8px}
-label{display:block;margin:14px 0;font-size:14px;color:var(--muted)}
-.muted{color:var(--muted)} .small{font-size:14px}
+button:disabled{opacity:.35}
+button.primary{background:var(--accent);border-color:var(--accent);color:#02130b;box-shadow:0 0 18px rgba(51,255,153,.3)}
+button.danger{background:rgba(255,59,59,.06);border-color:var(--hunt);color:var(--hunt)}
+button.small{width:auto;padding:8px 11px;font-size:12px;border-radius:3px}
+button.link{background:none;border:none;color:var(--muted);font:500 12px var(--mono);text-decoration:underline;padding:12px;letter-spacing:.08em}
+input,select{font:15px var(--mono);width:100%;padding:13px 14px;border-radius:3px;border:1px solid var(--line);background:#020405;color:var(--accent);margin-top:6px;outline:none}
+input::placeholder{color:#3d5d50}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 14px rgba(51,255,153,.2)}
+select.mini{width:auto;padding:7px 9px;margin:0;font-size:13px}
+label{display:block;margin:16px 0;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)} .small{font-size:13px}
 .err{color:var(--bad);min-height:1.4em}
 .screen{max-width:480px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
-.center{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
-.spinner{width:36px;height:36px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite}
+.center{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.spinner{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.logo{font-size:52px;margin-top:10px}
-.or{text-align:center;color:var(--muted);margin:12px 0}
-.banner{background:#2a2110;border:1px solid #5a4510;color:#f5d27a;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.radar{position:relative;width:112px;height:112px;border-radius:50%;margin:14px 0 4px;border:1px solid rgba(51,255,153,.6);overflow:hidden;
+  background:radial-gradient(circle,transparent 0 22%,rgba(51,255,153,.35) 22.5% 23%,transparent 23.5% 46%,rgba(51,255,153,.35) 46.5% 47%,transparent 47.5%),
+  linear-gradient(rgba(51,255,153,.3),rgba(51,255,153,.3)) center/100% 1px no-repeat,linear-gradient(rgba(51,255,153,.3),rgba(51,255,153,.3)) center/1px 100% no-repeat,#03100a;box-shadow:0 0 24px rgba(51,255,153,.2)}
+.radar::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(51,255,153,.55),transparent 22%);animation:spin 2.6s linear infinite}
+.radar::before{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:var(--hunt);left:66%;top:30%;box-shadow:0 0 8px var(--hunt);animation:blip 2.6s infinite}
+.radar.sm{width:80px;height:80px;margin:0 auto 6px}
+@keyframes blip{0%,10%{opacity:1}60%,100%{opacity:.1}}
+.or{text-align:center;color:var(--muted);margin:12px 0;font-size:12px;letter-spacing:.2em}
+.banner{background:rgba(255,204,51,.06);border:1px dashed var(--warn);color:var(--warn);border-radius:3px;padding:10px 12px;font-size:12px;margin-bottom:10px}
+.card,.team,.ov-card,.post{--b:var(--accent);position:relative;border:1px solid var(--line);border-radius:3px;
+  background:linear-gradient(var(--b),var(--b)) top left/14px 2px no-repeat,linear-gradient(var(--b),var(--b)) top left/2px 14px no-repeat,
+  linear-gradient(var(--b),var(--b)) top right/14px 2px no-repeat,linear-gradient(var(--b),var(--b)) top right/2px 14px no-repeat,
+  linear-gradient(var(--b),var(--b)) bottom left/14px 2px no-repeat,linear-gradient(var(--b),var(--b)) bottom left/2px 14px no-repeat,
+  linear-gradient(var(--b),var(--b)) bottom right/14px 2px no-repeat,linear-gradient(var(--b),var(--b)) bottom right/2px 14px no-repeat,var(--panel)}
+.card{padding:14px;margin:12px 0}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{margin:0}
 .codebox{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.code{font-size:40px;font-weight:800;letter-spacing:.18em;font-variant-numeric:tabular-nums}
-.team{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:14px;padding:12px;margin:10px 0}
+.codebox small{font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+.code{font:700 40px var(--head);letter-spacing:.22em;color:var(--accent);text-shadow:0 0 14px rgba(51,255,153,.45)}
+.team{--b:var(--c);padding:12px;margin:10px 0}
 .team-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.team-h b{flex:1;font-size:17px}
+.team-h b{flex:1;font:700 17px var(--head);text-transform:uppercase;letter-spacing:.06em}
 .team ul{list-style:none;margin:8px 0;padding:0}
-.team li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.team li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed var(--line)}
 .team li:first-child{border-top:none}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
-.tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--card2)}
-.tag.hunter{color:#ffb38f} .tag.runner{color:#9cc3ff}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 8px var(--c)}
+.tag{font:700 11px var(--head);letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:2px;border:1px solid currentColor}
+.tag.hunter{color:var(--hunt)} .tag.runner{color:var(--accent)}
 em{font-style:normal;color:var(--muted)}
-/* game */
-.game{position:fixed;inset:0;display:flex;flex-direction:column}
-.topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
-.topbar small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.game{position:fixed;inset:0;display:flex;flex-direction:column;z-index:1}
+.topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:rgba(5,8,10,.96);border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(51,255,153,.15)}
+.topbar small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.16em}
 .count{text-align:center}
-.count b{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
-.count.soon b{color:var(--accent)}
-.remain{text-align:right} .remain b{font-variant-numeric:tabular-nums}
-.role{font-weight:700;font-size:14px}
-.role .tag{display:inline-block;margin-top:2px}
+.count b{font:700 34px var(--head);font-variant-numeric:tabular-nums;line-height:1;color:var(--accent);text-shadow:0 0 12px rgba(51,255,153,.5)}
+.count.soon b{color:var(--hunt);text-shadow:0 0 12px rgba(255,59,59,.6);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.45}}
+.remain{text-align:right} .remain b{font:700 16px var(--head);font-variant-numeric:tabular-nums}
+.role{font:700 13px var(--head);text-transform:uppercase;letter-spacing:.06em}
+.role .tag{display:inline-block;margin-top:3px}
 .mapwrap{position:relative;flex:1;min-height:0}
-#map{position:absolute;inset:0;background:#1d2024}
-.fab{position:absolute;left:10px;z-index:500;width:44px;height:44px;padding:0;border-radius:50%;background:var(--card);font-size:20px;box-shadow:0 2px 8px #0008}
+.mapwrap::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:450;box-shadow:inset 0 0 60px rgba(0,0,0,.8)}
+#map{position:absolute;inset:0;background:#05080a}
+.fab{position:absolute;left:10px;z-index:500;width:44px;height:44px;padding:0;border-radius:3px;background:rgba(10,17,20,.92);border-color:var(--accent);color:var(--accent);font-size:20px;box-shadow:0 0 12px rgba(51,255,153,.25)}
 .fab.f1{bottom:12px} .fab.f2{bottom:62px}
-.sheet{max-height:44vh;overflow:auto;padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.sheet{max-height:44vh;overflow:auto;padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--accent);box-shadow:0 -6px 20px rgba(0,0,0,.6)}
 .status{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px}
-.st{padding:9px 12px;border-radius:10px;background:var(--card);font-size:14px;border:1px solid var(--line)}
-.st.ok{border-color:#1f5a35;color:#8ee6ad} .st.warn{border-color:#5a4a10;color:#f5d27a} .st.bad{border-color:#6a1f1f;color:#ff9c9c}
+.st{padding:9px 12px;border-radius:3px;background:#03080a;font-size:12px;border:1px solid var(--line);border-left-width:3px}
+.st.ok{border-color:#1d5a3c;border-left-color:var(--ok);color:#9dffc9} .st.warn{border-color:#5a4a10;border-left-color:var(--warn);color:#ffe08a} .st.bad{border-color:#6a1f1f;border-left-color:var(--bad);color:#ffadad}
 .runners{list-style:none;padding:0;margin:0}
-.runners li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.runners li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed var(--line)}
 .runners li:first-child{border-top:none}
-.runners .who{flex:1;min-width:0}
-.runners .who small{display:block;color:var(--muted)}
+.runners .who{flex:1;min-width:0;font-weight:700}
+.runners .who small{display:block;color:var(--muted);font-weight:400;font-size:12px}
 .gone{text-decoration:line-through;color:var(--muted)}
-.caughtbox{background:#2a1414;border:1px solid #6a1f1f;color:#ffb0b0;border-radius:12px;padding:12px;text-align:center;font-weight:700;margin:8px 0}
+.caughtbox{background:rgba(255,59,59,.08);border:1px solid var(--hunt);color:var(--hunt);border-radius:3px;padding:12px;text-align:center;font:700 15px var(--head);text-transform:uppercase;letter-spacing:.1em;margin:8px 0}
 .btnrow{display:flex;gap:8px;margin:8px 0}
 .btnrow button{flex:1}
-.badge{display:inline-block;min-width:20px;padding:1px 6px;border-radius:99px;background:var(--accent);color:#fff;font-size:12px;margin-left:6px}
-.overlay{position:fixed;inset:0;z-index:2000;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px}
-.ov-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:380px;width:100%;text-align:center}
+.badge{display:inline-block;min-width:20px;padding:1px 6px;border-radius:2px;background:var(--hunt);color:#fff;font-size:11px;margin-left:6px}
+.overlay{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:20px}
+.ov-card{padding:24px;max-width:380px;width:100%;text-align:center}
 .ov-card p{color:var(--muted)}
-.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:3000;background:#fff;color:#111;font-weight:600;padding:10px 16px;border-radius:12px;box-shadow:0 6px 24px #0009;max-width:90vw;text-align:center;animation:pop .2s ease-out}
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:3000;background:#02130b;color:var(--accent);border:1px solid var(--accent);font:700 13px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:11px 16px;border-radius:3px;box-shadow:0 0 24px rgba(51,255,153,.35);max-width:90vw;text-align:center;animation:pop .2s ease-out}
 @keyframes pop{from{opacity:0;transform:translate(-50%,-8px)}}
-.leaflet-tooltip.lbl{background:#111;color:#fff;border:none;border-radius:6px;font-weight:700;padding:2px 6px;box-shadow:none}
+.leaflet-container{background:#05080a;font-family:var(--mono)}
+.leaflet-control-attribution{background:rgba(0,0,0,.6)!important;color:#567!important}
+.leaflet-control-attribution a{color:#7a9!important}
+.leaflet-bar a{background:#0a1114!important;color:var(--accent)!important;border-color:var(--line)!important}
+.leaflet-tooltip.lbl{background:#000;color:var(--accent);border:1px solid var(--accent);border-radius:2px;font:700 11px var(--mono);text-transform:uppercase;padding:2px 6px;box-shadow:0 0 10px rgba(51,255,153,.35)}
 .leaflet-tooltip.lbl:before{display:none}
+.pingm{width:18px;height:18px;border-radius:50%;background:var(--c);border:2px solid #fff;position:relative;box-shadow:0 0 12px var(--c)}
+.pingm span{position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--c);animation:pulse 1.8s ease-out infinite}
+.pingm.dead{opacity:.35;box-shadow:none} .pingm.dead span{display:none}
+@keyframes pulse{to{transform:scale(3.6);opacity:0}}
 .result li{justify-content:space-between}
-/* photos */
+.result b{font-family:var(--head);text-transform:uppercase;letter-spacing:.06em}
 .feed{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;flex-direction:column}
-.feed-h{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
-.feed-h b{flex:1;font-size:18px}
+.feed-h{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--accent)}
+.feed-h b{flex:1;font:700 18px var(--head);text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
 .feed-list{flex:1;overflow:auto;padding:12px 16px calc(20px + env(safe-area-inset-bottom))}
-.post{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
-.post img{display:block;width:100%;height:auto;background:#000}
-.post .meta{padding:10px 12px;font-size:14px}
-.post .meta b{color:var(--text)}
-.post .cap{padding:0 12px 12px}
-.preview{max-width:100%;max-height:40vh;border-radius:12px;display:block;margin:0 auto 10px}
+.post{overflow:hidden;margin-bottom:14px;padding:6px}
+.post img{display:block;width:100%;height:auto;background:#000;filter:contrast(1.05) saturate(.9)}
+.post .meta{padding:10px 6px 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.post .meta b{color:var(--accent)}
+.post .cap{padding:0 6px 8px}
+.preview{max-width:100%;max-height:40vh;border-radius:2px;display:block;margin:0 auto 10px;border:1px solid var(--line)}
 .seg{display:flex;gap:6px;margin:8px 0}
-.seg button{flex:1;padding:10px;font-size:14px}
-.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg button{flex:1;padding:10px;font-size:12px}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#02130b}
 </style>
 </head>
 <body>
@@ -247,7 +279,7 @@ function beep(freq = 880) {
 
 /* ---------------- Boot ---------------- */
 async function boot() {
-  app.innerHTML = `<div class="center"><div class="spinner"></div><p class="muted">Laden…</p></div>`;
+  app.innerHTML = `<div class="center"><div class="spinner"></div><p class="muted">Verbinding maken…</p></div>`;
   try { DB = FIREBASE_CONFIG ? await firebaseBackend(FIREBASE_CONFIG) : localBackend(); }
   catch (e) {
     app.innerHTML = `<div class="screen"><h1>Kan niet verbinden</h1><p class="muted">${esc(e.message)}</p><button class="primary" onclick="location.reload()">Opnieuw proberen</button></div>`;
@@ -285,23 +317,24 @@ function renderHome(prefill = '', msg = '') {
   app.innerHTML = `
   <div class="screen">
     ${DB.demo ? '<div class="banner"><b>Demo-modus</b>: alles blijft op dit apparaat. Vul de Firebase-config in om met vrienden te spelen.</div>' : ''}
-    <div class="logo">🎯</div>
+    <div class="radar"></div>
+    <div class="kicker">// Streng geheim · operatie</div>
     <h1>Jachtseizoen</h1>
-    <p class="muted">Ren, verstop je en hoop dat de jagers je niet vinden.</p>
-    <label>Je naam<input id="name" maxlength="20" placeholder="Bijv. Jesse" value="${esc(name)}" autocomplete="nickname"></label>
-    <label>Spelcode<input id="code" maxlength="5" placeholder="ABCDE" value="${esc(prefill)}" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"></label>
-    <button id="join" class="primary">Meedoen</button>
-    <div class="or">of</div>
-    <button id="create">Nieuw spel maken</button>
+    <p class="muted">Ontsnap aan de jagers. Elke ping verraadt je positie.</p>
+    <label>Codenaam<input id="name" maxlength="20" placeholder="Bijv. Agent J" value="${esc(name)}" autocomplete="nickname"></label>
+    <label>Missiecode<input id="code" maxlength="5" placeholder="ABCDE" value="${esc(prefill)}" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"></label>
+    <button id="join" class="primary">▶ Inloggen op missie</button>
+    <div class="or">— of —</div>
+    <button id="create">+ Nieuwe operatie starten</button>
     <p id="err" class="err">${esc(msg)}</p>
   </div>`;
   const err = t => { $('#err').textContent = t; };
-  const getName = () => { const n = $('#name').value.trim(); if (!n) { err('Vul eerst je naam in.'); $('#name').focus(); } return n; };
+  const getName = () => { const n = $('#name').value.trim(); if (!n) { err('Vul eerst je codenaam in.'); $('#name').focus(); } return n; };
   $('#create').onclick = async e => { const n = getName(); if (!n) return; e.target.disabled = true; try { await createGame(n); } catch (x) { err('Mislukt: ' + x.message); e.target.disabled = false; } };
   $('#join').onclick = async e => {
     const n = getName(); if (!n) return;
     const c = $('#code').value.trim().toUpperCase();
-    if (c.length !== 5) { err('Vul de spelcode van 5 tekens in.'); return; }
+    if (c.length !== 5) { err('Vul de missiecode van 5 tekens in.'); return; }
     e.target.disabled = true;
     try { await joinGame(c, n); } catch (x) { err(x.message); e.target.disabled = false; }
   };
@@ -327,7 +360,7 @@ async function createGame(name) {
 
 async function joinGame(code, name) {
   const meta = await DB.get(`games/${code}/meta`);
-  if (!meta) throw new Error('Spel niet gevonden. Klopt de code?');
+  if (!meta) throw new Error('Missie niet gevonden. Klopt de code?');
   const p = await DB.get(`games/${code}/players/${UID}`);
   if (p) await DB.update(`games/${code}/players/${UID}`, { name });
   else await DB.set(`games/${code}/players/${UID}`, { name, joinedAt: DB.now() });
@@ -387,27 +420,27 @@ function buildLobby() {
   <div class="screen">
     ${DB.demo ? '<div class="banner">Demo-modus — open een tweede tabblad om een speler te simuleren.</div>' : ''}
     <div class="card codebox">
-      <div><small class="muted">Spelcode</small><div class="code">${esc(CODE)}</div></div>
-      <button class="small primary" id="share">Delen</button>
+      <div><small class="muted">Missiecode</small><div class="code">${esc(CODE)}</div></div>
+      <button class="small primary" id="share">Deel ↗</button>
     </div>
     <div class="card">
       ${host ? `
-        <div class="row"><span style="flex:1">Ping elke</span><select id="interval" class="mini">${opt([1, 5, 10, 15, 20, 30], v => v + ' min')}</select></div>
-        <div class="row" style="margin-top:10px"><span style="flex:1">Speeltijd</span><select id="duration" class="mini">${opt([30, 60, 90, 120, 180, 0], v => v ? v + ' min' : 'Onbeperkt')}</select></div>`
+        <div class="row"><span style="flex:1">Ping-interval</span><select id="interval" class="mini">${opt([1, 5, 10, 15, 20, 30], v => v + ' min')}</select></div>
+        <div class="row" style="margin-top:10px"><span style="flex:1">Missieduur</span><select id="duration" class="mini">${opt([30, 60, 90, 120, 180, 0], v => v ? v + ' min' : 'Onbeperkt')}</select></div>`
       : `<div id="settingsText"></div>`}
     </div>
-    <h3>Teams</h3>
+    <h3>Eenheden</h3>
     <div id="teams"></div>
     ${host ? `
       <div class="card">
-        <div class="row"><input id="newTeam" maxlength="20" placeholder="Nieuw team"><select id="newRole" class="mini"><option value="runner">Lopers</option><option value="hunter">Jagers</option></select></div>
-        <button id="addTeam" style="margin-top:8px">+ Team toevoegen</button>
+        <div class="row"><input id="newTeam" maxlength="20" placeholder="Nieuwe eenheid"><select id="newRole" class="mini"><option value="runner">Lopers</option><option value="hunter">Jagers</option></select></div>
+        <button id="addTeam" style="margin-top:8px">+ Eenheid toevoegen</button>
       </div>
       <p id="startHint" class="muted small"></p>
-      <button class="primary" id="start">Start het spel</button>`
-    : `<p class="muted" style="text-align:center">Wachten tot de host het spel start…</p>`}
+      <button class="primary" id="start">▶ Start operatie</button>`
+    : `<p class="muted" style="text-align:center">Wachten op startsignaal van de commandant…</p>`}
     <div class="card small muted">
-      <b style="color:var(--text)">Zo werkt het</b><br>
+      <b style="color:var(--accent);font-family:var(--head);letter-spacing:.12em">// BRIEFING</b><br>
       Lopers delen hun locatie. De jagers zien die alleen bij elke ping. Houd de app open: hij houdt je scherm vanzelf aan. Neem een powerbank mee.
     </div>
     <button class="link" id="leave">Spel verlaten</button>
@@ -465,7 +498,7 @@ function teamsHTML() {
         ${host ? `<button class="small" data-act="role" data-id="${tid}">Wissel</button>${ps.length ? '' : `<button class="small" data-act="del" data-id="${tid}">✕</button>`}` : ''}
       </div>
       <ul>${ps.map(([pid, p]) => li(pid, p)).join('') || '<li class="muted small">Nog niemand</li>'}</ul>
-      ${mine !== tid ? `<button class="small" data-act="join" data-id="${tid}">Bij dit team</button>` : ''}
+      ${mine !== tid ? `<button class="small" data-act="join" data-id="${tid}">Aansluiten</button>` : ''}
     </div>`;
   }
   const loose = players.filter(([, p]) => !p.teamId || !S.teams?.[p.teamId]);
@@ -506,7 +539,7 @@ function buildGame() {
     <div class="topbar">
       <div id="role" class="role"></div>
       <div class="count" id="countWrap"><small>Volgende ping</small><b id="countdown">--:--</b></div>
-      <div class="remain"><small>Speeltijd</small><b id="remain">--</b></div>
+      <div class="remain"><small>Resterend</small><b id="remain">--</b></div>
     </div>
     <div class="mapwrap">
       <div id="map"></div>
@@ -516,9 +549,9 @@ function buildGame() {
     <div class="sheet" id="sheet"></div>
   </div>
   <div class="overlay" id="tapStart"><div class="ov-card">
-    <div class="logo">🏁</div><h2>Het spel loopt!</h2>
-    <p>Tik op start om je locatie, scherm-aan en geluid te activeren.</p>
-    <button class="primary" id="go">Start</button>
+    <div class="radar sm"></div><div class="kicker">// Operatie actief</div><h2>Verbinding maken</h2>
+    <p>Tik om GPS, scherm-aan en geluid te activeren.</p>
+    <button class="primary" id="go">▶ Verbinden</button>
   </div></div>`;
   initMap();
   $('#go').onclick = () => { $('#tapStart')?.remove(); unlockAudio(); startGeo(); keepAwake(); };
@@ -530,7 +563,7 @@ function buildGame() {
 function initMap() {
   if (!window.L) { $('#map').innerHTML = '<p class="muted" style="padding:20px">Kaart kon niet laden (geen internet?)</p>'; return; }
   map = L.map('map', { zoomControl: false }).setView([52.9, 6.1], 8);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(map);
   L.control.zoom({ position: 'topright' }).addTo(map);
   L_pings = L.layerGroup().addTo(map);
   L_me = L.layerGroup().addTo(map);
@@ -563,8 +596,8 @@ function drawPings() {
     pts.slice(0, -1).forEach(x => L.circleMarker([x.lat, x.lng], { radius: 5, color, fillColor: color, fillOpacity: .35, weight: 1 }).bindTooltip(`Ping ${x.k}`).addTo(L_pings));
     const last = pts[pts.length - 1];
     if (last.acc) L.circle([last.lat, last.lng], { radius: Math.min(last.acc, 300), color, weight: 1, fillOpacity: .08 }).addTo(L_pings);
-    L.circleMarker([last.lat, last.lng], { radius: 11, color: '#fff', weight: 3, fillColor: color, fillOpacity: p.caught ? .3 : 1 })
-      .bindTooltip(`${p.caught ? '✕ ' : ''}${p.name} · ${last.k}`, { permanent: true, direction: 'top', offset: [0, -10], className: 'lbl' })
+    L.marker([last.lat, last.lng], { icon: L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9], html: `<div class="pingm${p.caught ? ' dead' : ''}" style="--c:${color}"><span></span></div>` }) })
+      .bindTooltip(`${p.caught ? '✕ ' : ''}${esc(p.name)} · P${last.k}`, { permanent: true, direction: 'top', offset: [0, -12], className: 'lbl' })
       .addTo(L_pings);
   }
   const maxPing = Math.max(0, ...Object.keys(S.pings || {}).map(pingNum));
@@ -583,8 +616,8 @@ function fitMap(includeMe) {
 function drawMe() {
   if (!map || !myPos) return;
   L_me.clearLayers();
-  L.circle([myPos.lat, myPos.lng], { radius: Math.min(myPos.acc || 0, 200), color: '#3b82f6', weight: 1, fillOpacity: .1 }).addTo(L_me);
-  L.circleMarker([myPos.lat, myPos.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#3b82f6', fillOpacity: 1 }).addTo(L_me);
+  L.circle([myPos.lat, myPos.lng], { radius: Math.min(myPos.acc || 0, 200), color: '#33ccff', weight: 1, fillOpacity: .1 }).addTo(L_me);
+  L.circleMarker([myPos.lat, myPos.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#33ccff', fillOpacity: 1 }).addTo(L_me);
   if (!drawMe.done) { drawMe.done = true; if (!Object.keys(S?.pings || {}).length) map.setView([myPos.lat, myPos.lng], 16); }
 }
 
@@ -663,8 +696,8 @@ function updateGame() {
   if (lastSeenPing === null) lastSeenPing = maxPing;
   else if (maxPing > lastSeenPing) {
     lastSeenPing = maxPing;
-    if (role === 'hunter') { beep(); toast(`📍 Ping ${maxPing}: nieuwe locaties!`); }
-    else if (role === 'runner' && !me.caught) { beep(660); toast(`📍 Ping ${maxPing}: de jagers zien nu waar je bent!`); }
+    if (role === 'hunter') { beep(); toast(`📡 Ping ${maxPing} — doelwitten gelokaliseerd`); }
+    else if (role === 'runner' && !me.caught) { beep(660); toast(`⚠ Ping ${maxPing} — je positie is gelekt!`); }
   }
   // all runners caught?
   const runners = Object.keys(S.players).filter(p => roleOf(p) === 'runner');
@@ -683,14 +716,14 @@ function updateGame() {
       <div class="st ${me.caught ? 'warn' : g[0]}">📡 ${me.caught ? 'Je deelt je locatie niet meer' : g[1]}</div>
       <div class="st ${wakeLock ? 'ok' : 'warn'}">🔆 ${wakeLock ? 'Scherm blijft aan' : 'Scherm blijft niet vanzelf aan — zet automatische vergrendeling uit'}</div>
     </div>`;
-    h += me.caught ? `<div class="caughtbox">Je bent gepakt 😵</div>` : `<button class="danger" data-act="caughtme">Ik ben gepakt</button>`;
+    h += me.caught ? `<div class="caughtbox">☠ Gepakt — missie mislukt</div>` : `<button class="danger" data-act="caughtme">Ik ben gepakt</button>`;
   } else {
-    h += `<div class="status"><div class="st ${geoStatus === 'ok' ? 'ok' : 'warn'}">📡 ${geoStatus === 'ok' ? 'Je ziet je eigen locatie (blauw)' : geoStatus === 'denied' ? 'Geen toestemming voor je locatie' : 'Eigen locatie zoeken…'}</div></div>`;
+    h += `<div class="status"><div class="st ${geoStatus === 'ok' ? 'ok' : 'warn'}">📡 ${geoStatus === 'ok' ? 'Je eigen positie staat op de kaart (cyaan)' : geoStatus === 'denied' ? 'Geen toestemming voor je locatie' : 'Eigen locatie zoeken…'}</div></div>`;
   }
   h += photoButtonsHTML();
   const list = role === 'hunter' ? runners : role === 'runner' ? runners : [];
   if (list.length) {
-    h += `<h3>Lopers</h3><ul class="runners">`;
+    h += `<h3>Doelwitten</h3><ul class="runners">`;
     const now = DB.now();
     for (const pid of list) {
       const p = S.players[pid], t = teamOf(pid), lp = role === 'hunter' || t === team ? lastPing(pid) : null;
@@ -702,7 +735,7 @@ function updateGame() {
     }
     h += `</ul>`;
   }
-  if (isHost()) h += `<button class="danger" style="margin-top:14px" data-act="end">Spel beëindigen</button>`;
+  if (isHost()) h += `<button class="danger" style="margin-top:14px" data-act="end">■ Operatie beëindigen</button>`;
   h += `<button class="link" data-act="leave">Spel verlaten</button>`;
   if (h !== lastSheet) { lastSheet = h; $('#sheet').innerHTML = h; }
 }
@@ -715,7 +748,7 @@ function onSheetClick(e) {
   if (act === 'catch' && confirm(`${S.players[pid].name} gepakt?`)) DB.update(`games/${CODE}/players/${pid}`, { caught: true, caughtAt: DB.now() });
   if (act === 'uncatch') DB.update(`games/${CODE}/players/${pid}`, { caught: null, caughtAt: null });
   if (act === 'focus') { const lp = lastPing(pid); if (lp && map) map.setView([lp.lat, lp.lng], 17); }
-  if (act === 'end' && confirm('Spel nu beëindigen voor iedereen?')) endGame('host');
+  if (act === 'end' && confirm('Operatie nu beëindigen voor iedereen?')) endGame('host');
   if (act === 'leave') leaveGame();
   if (act === 'photo') pickPhoto();
   if (act === 'feed') openFeed();
@@ -723,10 +756,10 @@ function onSheetClick(e) {
 
 /* ---------------- Ended ---------------- */
 function buildEnded() {
-  app.innerHTML = `<div class="screen"><div class="logo">🏆</div><h1>Spel voorbij</h1><p class="muted" id="why"></p>
+  app.innerHTML = `<div class="screen"><div class="kicker">// Missierapport</div><h1>Operatie voorbij</h1><p class="muted" id="why"></p>
     <div class="card"><ul class="runners result" id="results"></ul></div>
     <div id="endPhotos"></div>
-    ${isHost() ? `<button class="primary" id="again">Nieuw potje (terug naar teams)</button>` : `<p class="muted">De host kan een nieuw potje starten.</p>`}
+    ${isHost() ? `<button class="primary" id="again">↻ Nieuwe operatie (zelfde groep)</button>` : `<p class="muted">De host kan een nieuw potje starten.</p>`}
     <button class="link" id="leave">Spel verlaten</button></div>`;
   $('#leave').onclick = leaveGame;
   $('#endPhotos').onclick = onSheetClick;
@@ -739,7 +772,7 @@ function updateEnded() {
   $('#results').innerHTML = runners.map(pid => {
     const p = S.players[pid], t = teamOf(pid);
     return `<li><span class="dot" style="--c:${t?.color || '#999'}"></span><span class="who">${esc(p.name)}<small>${esc(t?.name || '')}</small></span>
-      <b>${p.caught ? `gepakt na ${mmss(p.caughtAt - m.startAt)}` : 'Ontsnapt! 🎉'}</b></li>`;
+      <b>${p.caught ? `gepakt na ${mmss(p.caughtAt - m.startAt)}` : 'Ontsnapt ✓'}</b></li>`;
   }).join('') || '<li class="muted">Geen lopers</li>';
   $('#endPhotos').innerHTML = photoButtonsHTML();
 }
@@ -754,7 +787,7 @@ function visiblePhotos() {
 function photoButtonsHTML() {
   const vis = visiblePhotos();
   const unseen = photosSeen == null ? 0 : vis.filter(p => p.t > photosSeen && p.by !== UID).length;
-  return `<div class="btnrow"><button data-act="photo">📷 Foto sturen</button><button data-act="feed">🖼️ Foto's${vis.length ? ` (${vis.length})` : ''}${unseen ? `<span class="badge">${unseen}</span>` : ''}</button></div>`;
+  return `<div class="btnrow"><button data-act="photo">📷 Bewijs sturen</button><button data-act="feed">🗂 Dossier${vis.length ? ` (${vis.length})` : ''}${unseen ? `<span class="badge">${unseen}</span>` : ''}</button></div>`;
 }
 function onPhotos() {
   const vis = visiblePhotos();
@@ -762,7 +795,7 @@ function onPhotos() {
   if (photosSeen == null) photosSeen = newest;
   else {
     const fresh = vis.filter(p => p.t > (onPhotos.lastNotified || photosSeen) && p.by !== UID);
-    if (fresh.length) { onPhotos.lastNotified = fresh[0].t; beep(1040); toast(`📷 Nieuwe foto van ${fresh[0].name}`); }
+    if (fresh.length) { onPhotos.lastNotified = fresh[0].t; beep(1040); toast(`📷 Nieuw bewijs van ${fresh[0].name}`); }
   }
   if (feedOpen) { photosSeen = Math.max(photosSeen, newest); renderFeed(); }
   lastSheet = '';
@@ -816,7 +849,7 @@ function showSendDialog() {
       await DB.set(`photos/${CODE}/f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, {
         by: UID, name: meP()?.name || '?', team: meP()?.teamId || null, to, caption: $('#cap').value.trim(), data: pendingPhoto, t: DB.now(),
       });
-      pendingPhoto = null; d.remove(); toast('Foto verstuurd');
+      pendingPhoto = null; d.remove(); toast('Bewijs verzonden');
     } catch { e.target.disabled = false; e.target.textContent = 'Versturen'; toast('Versturen mislukt'); }
   };
 }
@@ -825,7 +858,7 @@ function openFeed() {
   feedOpen = true;
   photosSeen = Math.max(photosSeen || 0, visiblePhotos()[0]?.t || 0);
   const f = document.createElement('div'); f.className = 'feed'; f.id = 'feed';
-  f.innerHTML = `<div class="feed-h"><b>Foto's</b><button class="small primary" id="feedSend">📷 Sturen</button><button class="small" id="feedClose">Sluiten</button></div><div class="feed-list" id="feedList"></div>`;
+  f.innerHTML = `<div class="feed-h"><b>// Dossier</b><button class="small primary" id="feedSend">📷 Sturen</button><button class="small" id="feedClose">Sluiten</button></div><div class="feed-list" id="feedList"></div>`;
   document.body.appendChild(f);
   $('#feedClose').onclick = closeFeed; $('#feedSend').onclick = pickPhoto;
   renderFeed();
@@ -839,7 +872,7 @@ function renderFeed() {
   const vis = visiblePhotos();
   const key = vis.map(p => p.id).join(',');
   if (list.dataset.key === key) return; list.dataset.key = key;
-  list.innerHTML = vis.length ? '' : '<p class="muted" style="text-align:center;margin-top:40px">Nog geen foto\'s. Stuur de eerste!</p>';
+  list.innerHTML = vis.length ? '' : '<p class="muted" style="text-align:center;margin-top:40px">Dossier is leeg. Stuur het eerste bewijs.</p>';
   for (const p of vis) {
     const el = document.createElement('div'); el.className = 'post';
     const img = document.createElement('img'); img.loading = 'lazy'; img.alt = '';
