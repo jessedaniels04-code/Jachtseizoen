@@ -86,7 +86,7 @@ em{font-style:normal;color:var(--muted)}
 .role .tag{display:inline-block;margin-top:3px}
 .mapwrap{position:relative;flex:1;min-height:0}
 #map{position:absolute;inset:0;background:#060a2c}
-.leaflet-tile-pane{filter:sepia(1) hue-rotate(190deg) saturate(2.4) brightness(.95)}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(195deg) saturate(1.6) brightness(.9) contrast(1.05)}
 .fab{position:absolute;left:10px;z-index:500;width:46px;height:46px;padding:0;clip-path:none;border-radius:50%;background:#0f1a66;border:2px solid var(--accent);color:#fff;font-size:20px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
 .fab.f1{bottom:12px} .fab.f2{bottom:64px}
 .sheet{max-height:44vh;overflow:auto;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0d1658,#080e3e);border-top:3px solid var(--accent)}
@@ -565,7 +565,7 @@ function buildGame() {
 function initMap() {
   if (!window.L) { $('#map').innerHTML = '<p class="muted" style="padding:20px">Kaart kon niet laden (geen internet?)</p>'; return; }
   map = L.map('map', { zoomControl: false }).setView([52.9, 6.1], 8);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
   L.control.zoom({ position: 'topright' }).addTo(map);
   L_pings = L.layerGroup().addTo(map);
   L_me = L.layerGroup().addTo(map);
